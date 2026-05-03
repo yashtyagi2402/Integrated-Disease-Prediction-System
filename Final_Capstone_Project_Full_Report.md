@@ -110,8 +110,8 @@ FastAPI was chosen for its asynchronous capabilities, allowing the system to scr
   name = re.sub(r'\b(MBBS|MD|MS|DNB|Best|Clinic|Hospital)\b', '', raw_name, flags=re.I)
   ```
 
-### 4.3 FRONTEND DESIGN (GLASSMORPHISM)
-The UI uses modern CSS variables for a "Glassmorphism" effect, providing a clinical yet premium feel. Interactive elements include:
+### 4.3 FRONTEND DESIGN (MODERN BENTO-GRID)
+The UI uses a **Modern Bento-Grid layout** for a clean, minimalist, and clinically professional feel. Interactive elements include:
 - **Hover Overlays**: Absolute-positioned cards that display detailed provider assessments inside the doctor card footprint.
 - **Dynamic Score Legend**: A real-time benchmark scale (0–100) synchronized with backend thresholds.
 

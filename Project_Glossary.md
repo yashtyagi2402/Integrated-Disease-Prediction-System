@@ -210,8 +210,8 @@ Plain CSS without frameworks like Tailwind or Bootstrap. We use CSS custom prope
 ### CSS Custom Properties (Variables)
 `--health-good: #22c55e` etc. Defined in `:root {}`. Makes theming consistent across the whole stylesheet.
 
-### Glassmorphism
-A UI design trend using **frosted glass effect**: semi-transparent background, `backdrop-filter: blur()`, subtle border. All `.glass-panel` elements use this.
+### Glassmorphism / Modern Bento-Grid
+A UI design trend using clean panels, subtle shadows, and defined borders. We use a **Bento Grid layout** for a modern, dashboard-centric look. All `.glass-panel` elements use this structured approach.
 
 ### Bento Grid
 A CSS Grid layout inspired by Apple's marketing pages. Cards of different sizes arranged in a grid. We use `col-span-4`, `col-span-6`, `col-span-8`, `col-span-12` utility classes.

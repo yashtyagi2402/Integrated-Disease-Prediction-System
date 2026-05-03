@@ -226,7 +226,7 @@ You are the user-facing layer of the entire system. You translated complex model
 - Builds patient trust through transparency
 
 **Step 10: Styling & Design**
-- **Glassmorphism panels** — frosted glass effect using `backdrop-filter: blur()` and semi-transparent backgrounds
+- **Modern Bento-Grid panels** — Clean, minimalist card design with subtle shadows and defined borders
 - **Bento grid layout** — modern card-based grid (inspired by Apple/product design)
 - **Color theme** — dark mode base with vibrant accent colors
 - **Google Fonts** — Inter for body text (clean, readable), Outfit for headings (modern)
