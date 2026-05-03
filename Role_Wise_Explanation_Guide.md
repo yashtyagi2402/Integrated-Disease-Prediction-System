@@ -123,10 +123,10 @@ You turned cleaned data into working predictive models, built the API server tha
 - Built **Doctor Recommendation engine**:
   - Queries DuckDuckGo HTML with `"Dr. Cardiologist in Mumbai India"`
   - Custom `DoctorNameParser` (HTMLParser subclass) extracts search result titles
-  - Strict filtering: must start with "Dr.", 2–4 words, no generic words like "clinic" or "best"
-  - Scrapes patient reviews with `DDGParser` — prioritizes quoted text and review-sentiment keywords over bio text
+  - **Clinical Integrity Filter**: Strictly enforces a **4.3/5.0 minimum rating** and performs automated **Sentiment Analysis** on patient reviews to discard unprofessional or poorly-rated providers.
+  - **Strict Geographic Gating**: Removed national fallbacks. The engine now strictly matches the user's city string (e.g., Dehradun) to ensure local actionability.
   - Adds Google Maps URL per doctor
-  - Falls back to a 10-doctor mock database
+  - Falls back to a high-fidelity local specialist database if live scraping yields no qualified results.
 - Built **Facility Recommendation** using OpenStreetMap Nominatim API (no API key)
 
 ---
@@ -211,7 +211,8 @@ You are the user-facing layer of the entire system. You translated complex model
 **Step 7: Doctor Recommendation Cards**
 - Calls `POST /recommend/doctors` separately (after main prediction) to fetch real-time specialist data
 - Shows 3 doctor cards side by side: name, specialty, location
-- Each card has a **hover/click popup** with provider assessment, rating (x/5.0), patient review snippet (real data scraped from DuckDuckGo), and next available appointment
+- Each card has a **dynamic click-toggle overlay** (solving hover state conflicts) with provider assessment, rating (x/5.0), and a sentiment-verified patient review snippet.
+- **Provider Assessment Logic**: Explains exactly *why* the doctor was recommended based on their verified clinical background.
 - "View on Map" button links to Google Maps search for that doctor
 
 **Step 8: Nearby Facility Cards**

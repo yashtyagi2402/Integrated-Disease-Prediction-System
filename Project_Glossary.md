@@ -230,3 +230,22 @@ The entire UI lives in one HTML file. Switching between the Input Form and Resul
 
 ### Payload Mapping
 The `buildPayload()` function translates 7 user inputs into the complex 4-schema JSON object that `/predict/chri` expects. This abstraction hides ML complexity from users.
+
+---
+
+## Section F: Final Integration & Clinical Integrity
+
+### Honest Recommendation Filter
+A multi-stage verification layer implemented in the Recommendation Service. It ensures that every doctor recommendation meets a strict "Honesty Standard" by combining rating thresholds, sentiment analysis, and geographic precision.
+
+### Sentiment Auditing
+An NLP-based technique used to scan patient reviews and doctor profiles for negative professional keywords (e.g., "rude", "unprofessional", "misdiagnosed"). Providers with a negative sentiment score are automatically excluded from the recommendations.
+
+### Strict Location Gating
+A clinical safety logic that removes all "national fallback" suggestions. The engine strictly requires a verified local specialist match in the user's city (e.g., Dehradun). If no qualified local match is found, the system provides professional guidance to consult a local General Practitioner instead of showing irrelevant results.
+
+### Rating Gating (4.3+ Threshold)
+A quality-control measure that enforces a minimum rating of **4.3 out of 5.0** for all recommended providers. This ensures that only high-quality, patient-vetted medical professionals are displayed on the dashboard.
+
+### Pipeline Synchronization
+The architectural alignment between the frontend and backend that ensures user-provided vitals (such as Hypertension status and Smoking habits) are consistently propagated across all four disease models and the final action plan simultaneously.

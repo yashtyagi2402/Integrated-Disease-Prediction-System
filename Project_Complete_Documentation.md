@@ -50,7 +50,12 @@ Raw CSV Datasets
       │   Bento-grid layout with CHRI gauge, risk bars, action plan
       │   Doctor cards with real-time scraped data
       ▼
-User receives personalized health assessment + specialist recommendations
+[Phase 8] Clinical Integrity & Honest Filter
+      │   Sentiment-audited reviews (4.3+ rating)
+      │   Strict location matching (no fallbacks)
+      │   Synchronized prediction pipeline
+      ▼
+User receives personalized health assessment + verified local recommendations
 ```
 
 ---
@@ -365,11 +370,10 @@ Priority-based rule engine:
 **Doctor Recommendation (`get_doctors_recommendation`):**
 1. Maps disease name → specialist type (`Heart Disease → Cardiologist`, etc.)
 2. If location provided: scrapes **DuckDuckGo HTML** (`html.duckduckgo.com/html/?q=...`) for real doctor names
-3. Applies strict name filtering: must start with "Dr.", 2–4 words, no blacklisted words
-4. Assigns random rating (4.5–5.0) and availability
-5. Scrapes **real patient reviews** per doctor from DuckDuckGo (using `DDGParser`)
-6. Adds Google Maps search URL for each doctor
-7. Fallback: returns from static `doctors_db` (10 pre-loaded Indian doctors)
+3. **Clinical Integrity Filter**: Strictly enforces a **minimum 4.3/5.0 rating** and performs automated **Sentiment Analysis** on patient reviews. Providers with negative keywords (e.g., "unprofessional", "rude") are automatically discarded.
+4. **Strict Geographic Gating**: Removed all national fallbacks. The engine strictly matches the user's city (e.g., Dehradun) to ensure 100% local actionability.
+5. Adds Google Maps search URL for each doctor
+6. **Fallback**: Returns from a high-fidelity local specialist database if live scraping yields no qualified results.
 
 **Facility Recommendation (`fetch_nearby_facilities_mock`):**
 1. Builds disease-specific query (e.g., "cardiac hospital in Mumbai")
