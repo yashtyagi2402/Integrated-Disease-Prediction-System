@@ -33,12 +33,15 @@ These massive jumps in Recall highlight that our SMOTE + Ensemble system correct
 
 ---
 
-## 4. OpenStreetMap API Live Data Integration
-- **Nominatim Engine**: Bypassed proprietary map limitations using natively built-in HTTP interactions directed securely to the OpenStreetMap Nominatim API payload. Real medical facilities populate instantly matching the user's geolocational string natively via `urllib`.
+## 4. Recommendation Integrity & "Honest Filtering"
+A major focus this week was the transition from broad provider discovery to a strictly verified "Honest Filter":
+- **Strict Location Matching**: The system now enforces a 100% match for the user's city (e.g., Dehradun). All national fallbacks have been removed to prevent geographic inaccuracy.
+- **Sentiment-Audited Reviews**: Integrated a real-time sentiment filter that scans provider profiles and patient reviews. Only doctors with a **minimum 4.3/5.0 rating** and positive patient sentiment are recommended.
+- **Specialty Keyword Verification**: Providers are cross-referenced against clinical keywords (e.g., "neurology", "nephrology") to ensure 100% specialist accuracy.
 
 ---
 
-## 5. System Limitations
+## 5. System Limitations & Clinical Disclaimer
 As an academically robust project, it is essential to acknowledge the limitations of this system:
 - **Public Datasets**: The models were trained on retrospective public data sources (e.g., UCI Machine Learning Repository, Kaggle) which may harbor systemic regional biases.
 - **Not Clinically Validated**: This is an experimental framework. The predictive algorithms have NOT undergone clinical trials or real-world medical scrutiny.
