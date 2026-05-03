@@ -22,6 +22,10 @@ Based on an architectural review of leading open-source healthcare platforms (su
 **The Benchmark:** Advanced repositories try incorporating complex SHAP kernel explainers that take thousands of permutations, dramatically slowing down API speeds and destroying frontend UX.
 **Our System:** We directly slice out the local Random Forest's inherent `feature_importances_` to emulate permutation bounds, returning `"high/medium"` contributing feature impacts matching XAI standards with effectively **zero added inference latency**.
 
+### 5. Clinical Honesty & Sentiment Gating
+**The Benchmark:** Most predictive repositories offer generic medical advice (e.g., "See a doctor").
+**Our System:** We implement a **strictly verified recommendation engine**. Every provider is filtered for a minimum 4.3/5.0 rating and subjected to real-time sentiment analysis to exclude unprofessional or rudely reviewed doctors, ensuring the user only receives high-fidelity clinical pathways.
+
 ---
 
 ## Areas for Improvement (Future Work)

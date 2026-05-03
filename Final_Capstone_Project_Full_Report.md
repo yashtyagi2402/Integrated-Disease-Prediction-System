@@ -115,6 +115,12 @@ The UI uses modern CSS variables for a "Glassmorphism" effect, providing a clini
 - **Hover Overlays**: Absolute-positioned cards that display detailed provider assessments inside the doctor card footprint.
 - **Dynamic Score Legend**: A real-time benchmark scale (0–100) synchronized with backend thresholds.
 
+### 4.4 CLINICAL INTEGRITY & "HONEST FILTERING"
+To transition from a prototype to a clinically reliable tool, a final "Honesty Layer" was implemented:
+- **Rating Gating**: Every recommendation is strictly filtered for a **minimum 4.3/5.0 rating**.
+- **Sentiment Filtering**: Automated NLP scans provider reviews for negative keywords (e.g., "rude," "unprofessional").
+- **Strict Localization**: National fallback recommendations were disabled. The system now strictly requires a verified local specialist match or provides professional guidance to consult a local GP.
+
 ---
 
 ## CHAPTER 5: RESULTS AND DISCUSSION
