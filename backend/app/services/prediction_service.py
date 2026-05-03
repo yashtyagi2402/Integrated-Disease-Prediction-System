@@ -64,20 +64,25 @@ class PredictionService:
             except:
                 feature_names = [f'feature_{i}' for i in range(len(importances))]
                 
-            impacts = []
+            # Aggregate importances: one-hot columns (e.g. thal_3.0, ever_married_No)
+            # are summed back to their base feature name so the frontend can display them
+            base_impacts = {}
             for name, imp in zip(feature_names, importances):
+                # Strip pipeline prefix (e.g. 'num__age' -> 'age', 'cat__thal_3.0' -> 'thal')
                 clean_name = name.split('__')[-1] if '__' in name else name
-                impacts.append({'feature': clean_name, 'importance_val': imp})
-                
-            # Sort by highest importance
-            impacts.sort(key=lambda x: x['importance_val'], reverse=True)
-            
+                # Collapse one-hot suffix: 'thal_3.0' -> 'thal', 'ever_married_No' -> 'ever_married'
+                import re as _re
+                base = _re.sub(r'[_][\d\.]+$', '', clean_name)  # remove trailing _3.0 etc.
+                base = _re.sub(r'_[A-Z][a-z]+$', '', base)      # remove trailing _No, _Yes etc.
+                base_impacts[base] = base_impacts.get(base, 0.0) + imp
+
+            impacts = sorted(base_impacts.items(), key=lambda x: x[1], reverse=True)
+
             top_features = []
-            for i, item in enumerate(impacts[:3]):
-                # Map top 1 to "high", top 2 to "high", top 3 to "medium"
+            for i, (feat, imp_val) in enumerate(impacts[:3]):
                 level = "high" if i < 2 else "medium"
                 top_features.append({
-                    "feature": item['feature'],
+                    "feature": feat,
                     "importance": level
                 })
             return top_features
@@ -112,9 +117,9 @@ class PredictionService:
     def get_risk_level(self, prob: float):
         if prob < 0.2:
             return "Low"
-        elif prob < 0.4:
+        elif prob < 0.5:
             return "Moderate"
-        elif prob < 0.7:
+        elif prob < 0.8:
             return "High"
         else:
             return "Critical"

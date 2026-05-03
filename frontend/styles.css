@@ -580,7 +580,7 @@ h1, h2, h3, h4, .number-callout {
 
 /* Doctor Info Hover Card */
 .doc-info-trigger {
-    cursor: help;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -596,7 +596,10 @@ h1, h2, h3, h4, .number-callout {
 
 .doc-hover-card {
     position: absolute;
-    inset: 10px; /* Floating slightly inside the card */
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    bottom: 58px; /* Stops above the View on Map button (~42px tall + margins) */
     background: rgba(255, 255, 255, 0.98);
     backdrop-filter: blur(4px);
     border: 1px solid var(--accent-primary);
@@ -613,7 +616,7 @@ h1, h2, h3, h4, .number-callout {
     pointer-events: none;
 }
 
-.doctor-card:hover .doc-hover-card {
+.doc-hover-card.visible {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;

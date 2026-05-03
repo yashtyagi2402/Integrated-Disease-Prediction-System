@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Union
 
 class RiskInput(BaseModel):
     heart_risk: float = Field(0.0, ge=0.0, le=1.0)
@@ -42,7 +42,7 @@ class DoctorOutput(BaseModel):
     doctor_name: str
     specialization: str
     location: str
-    rating: float
+    rating: Union[float, str]
     availability: str
     patient_review: Optional[str] = None
     booking_url: Optional[str] = None
@@ -63,4 +63,4 @@ class LocationFacilitiesInput(BaseModel):
 class FacilityOutput(BaseModel):
     name: str
     address: str
-    rating: float
+    rating: Union[float, str]

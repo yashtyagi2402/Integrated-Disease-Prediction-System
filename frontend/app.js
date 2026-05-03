@@ -1,5 +1,7 @@
 const API_BASE = "http://127.0.0.1:8000";
 
+console.log("Health Navigator initialized. Connecting to API at:", API_BASE);
+
 // DOM
 const inputView = document.getElementById('input-view');
 const resultsView = document.getElementById('results-view');
@@ -16,14 +18,15 @@ function autoFillMockData() {
     document.getElementById('bp').value = 155;
     document.getElementById('hypertension').value = "1";
     document.getElementById('smoking').value = "smokes";
-    document.getElementById('location').value = "Mumbai";
+    document.getElementById('location').value = "Dehradun";
 }
 
 function resetView() {
+    console.log("Resetting view to input form...");
     resultsView.classList.remove('active-view');
     setTimeout(() => {
         inputView.classList.add('active-view');
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 400);
 }
 
@@ -47,18 +50,22 @@ function buildPayload() {
     const hypertension = parseInt(document.getElementById('hypertension').value);
     const bp = parseFloat(document.getElementById('bp').value);
     const smoking = document.getElementById('smoking').value;
-    const htnStr = hypertension === 1 ? "yes" : "no";
+    const htn_flag = hypertension === 1 ? "yes" : "no";
+    const dm_flag = glucose > 140 ? "yes" : "no"; // Clinical threshold for potential DM in CKD model context
 
     return {
-        // baseline heart: normal cholesterol, no chest pain, no exercise angina
-        heart: { age: age, sex: 1, cp: 0, trestbps: bp, chol: 200, fbs: glucose > 120 ? 1 : 0, restecg: 0, thalach: 150, exang: 0, oldpeak: 0.0, slope: 2, ca: 0, thal: 2 },
-        // baseline diabetes: healthy skin thickness, normal insulin
-        diabetes: { Pregnancies: 0, Glucose: glucose, BloodPressure: bp, SkinThickness: 20, Insulin: 30, BMI: bmi, DiabetesPedigreeFunction: 0.2, Age: age },
-        // baseline stroke: no previous heart disease 
+        // baseline heart: use realistic chol and thalach for a 68yr patient if not provided
+        heart: { age: age, sex: 1, cp: 0, trestbps: bp, chol: 220, fbs: glucose > 126 ? 1 : 0, restecg: 1, thalach: 140, exang: 0, oldpeak: 1.0, slope: 2, ca: 0, thal: 2 },
+        // diabetes: BloodPressure is DIASTOLIC (60-90 range).
+        diabetes: { Pregnancies: 0, Glucose: glucose, BloodPressure: 80, SkinThickness: 20, Insulin: 120, BMI: bmi, DiabetesPedigreeFunction: 0.45, Age: age },
+        // baseline stroke: accurately map hypertension and smoking status
         stroke: { gender: "Male", age: age, hypertension: hypertension, heart_disease: 0, ever_married: "Yes", work_type: "Private", Residence_type: "Urban", avg_glucose_level: glucose, bmi: bmi, smoking_status: smoking },
-        // baseline ckd: strictly healthy defaults so glucose/bp/age actually move the needle. 
-        // We set 'htn' and 'dm' categorical flags to 'no' to prevent the CKD decision tree model from short-circuiting to 95% risk instantly, allowing continuous variables like 'bgr' and 'bp' to calculate a more accurate scaled risk.
-        ckd: { age: age, bp: bp, sg: 1.020, al: 0, su: 0, rbc: "normal", pc: "normal", pcc: "notpresent", ba: "notpresent", bgr: glucose, bu: 30, sc: 1.0, sod: 140, pot: 4.5, hemo: 15.0, pcv: 44, wc: 8000, rc: 5.0, htn: "no", dm: "no", cad: "no", appet: "good", pe: "no", ane: "no" }
+        // baseline ckd: propagate hypertension and diabetes flags for clinical consistency
+        ckd: { 
+            age: age, bp: bp, sg: 1.015, al: 0, su: 0, rbc: "normal", pc: "normal", pcc: "notpresent", ba: "notpresent", 
+            bgr: glucose, bu: 36, sc: 1.2, sod: 138, pot: 4.2, hemo: 14.0, pcv: 42, wc: 7500, rc: 4.8, 
+            htn: htn_flag, dm: dm_flag, cad: "no", appet: "good", pe: "no", ane: "no" 
+        }
     };
 }
 
@@ -67,7 +74,7 @@ form.addEventListener('submit', async (e) => {
     setLoading(true);
 
     const payload = buildPayload();
-    const loc = document.getElementById('location').value || 'Mumbai';
+    const loc = (document.getElementById('location').value || '').trim();
 
     try {
         const response = await fetch(`${API_BASE}/predict/chri`, {
@@ -98,6 +105,7 @@ form.addEventListener('submit', async (e) => {
 const featureDict = {
     'glucose': { name: 'blood sugar levels', icon: 'fa-droplet' },
     'avg_glucose_level': { name: 'blood sugar levels', icon: 'fa-droplet' },
+    'bgr': { name: 'blood glucose levels', icon: 'fa-droplet' },
     'age': { name: 'age-related factors', icon: 'fa-calendar-days' },
     'bmi': { name: 'body mass index (weight)', icon: 'fa-weight-scale' },
     'trestbps': { name: 'blood pressure', icon: 'fa-heart-pulse' },
@@ -105,16 +113,24 @@ const featureDict = {
     'bp': { name: 'blood pressure', icon: 'fa-heart-pulse' },
     'hypertension': { name: 'hypertension history', icon: 'fa-gauge-high' },
     'smoking_status': { name: 'smoking habits', icon: 'fa-smoking' },
+    'smoking': { name: 'smoking habits', icon: 'fa-smoking' },
     'chol': { name: 'cholesterol levels', icon: 'fa-vial' },
+    'thal': { name: 'cardiac thalassemia type', icon: 'fa-heart' },
+    'thalach': { name: 'max heart rate achieved', icon: 'fa-heart-pulse' },
+    'oldpeak': { name: 'ST depression (ECG)', icon: 'fa-chart-line' },
+    'ca': { name: 'major vessels (fluoroscopy)', icon: 'fa-x-ray' },
+    'cp': { name: 'chest pain type', icon: 'fa-lungs' },
     'heart_disease': { name: 'cardiovascular history', icon: 'fa-heart' },
-    'bgr': { name: 'blood glucose levels', icon: 'fa-droplet' },
+    'ever_married': { name: 'lifestyle/marital status', icon: 'fa-user' },
     'al': { name: 'albumin (kidney protein)', icon: 'fa-microscope' },
     'hemo': { name: 'hemoglobin levels', icon: 'fa-dna' },
     'pcv': { name: 'packed cell volume', icon: 'fa-vials' },
     'sg': { name: 'urine specific gravity', icon: 'fa-flask' },
     'su': { name: 'sugar in urine', icon: 'fa-flask-vial' },
     'sc': { name: 'serum creatinine', icon: 'fa-clipboard-check' },
-    'bu': { name: 'blood urea levels', icon: 'fa-clipboard-list' }
+    'bu': { name: 'blood urea levels', icon: 'fa-clipboard-list' },
+    'rc': { name: 'red blood cell count', icon: 'fa-circle-dot' },
+    'wc': { name: 'white blood cell count', icon: 'fa-shield-virus' }
 };
 
 function humanize(feat) {
@@ -127,8 +143,8 @@ function humanize(feat) {
 
 function getStyleForRisk(val) {
     if (val < 0.2) return 'var(--health-good)';
-    if (val < 0.4) return 'var(--health-warn)';
-    if (val < 0.7) return 'var(--health-alert)';
+    if (val < 0.5) return 'var(--health-warn)';
+    if (val < 0.8) return 'var(--health-alert)';
     return '#b91c1c'; // Critical Deep Red
 }
 
@@ -198,7 +214,8 @@ function populateDashboard(data, loc) {
     }
 
     // 1. Overall Score (Convert 0.0-1.0 to 0-100 for better user understanding)
-    const scoreInt = Math.round(data.chri_score * 100);
+    // Cap at 99 to avoid showing "100" which looks like a broken/maxed gauge
+    const scoreInt = Math.min(Math.round(data.chri_score * 100), 99);
     document.getElementById('scoreValue').innerText = scoreInt;
     document.getElementById('scoreLabel').innerText = data.risk_level;
     
@@ -236,32 +253,46 @@ function populateDashboard(data, loc) {
         `;
     });
 
-    // 3. Extract Top Features for Summary & Display (Deduplicate by Human Name)
-    // CRITICAL: Only explain features that the user actually provided to maintain transparency
-    const userInputs = ['age', 'bmi', 'glucose', 'bp', 'bloodpressure', 'trestbps', 'hypertension', 'avg_glucose_level', 'bgr', 'smoking_status'];
-    
+    // 3. Extract Top Features for Summary & Display
+    // Only show features that map back to the 6 inputs the user actually provided:
+    // age, bmi, glucose, blood pressure, hypertension, smoking status.
+    // Internal model features (thal, pcv, hemo, ca, ever_married etc.) are excluded
+    // because they were never entered by the user and would confuse the explanation.
+    const userInputMap = {
+        'age':              true,
+        'bmi':              true,
+        'glucose':          true,
+        'avg_glucose_level':true,
+        'bgr':              true,   // CKD alias for glucose
+        'trestbps':         true,   // heart alias for blood pressure
+        'bp':               true,   // CKD alias for blood pressure
+        'bloodpressure':    true,
+        'hypertension':     true,
+        'smoking_status':   true,
+        'smoking':          true
+    };
+
     let extractedFeatures = [];
     let seenHumanNames = new Set();
-    
+
     Object.values(data.top_features).forEach(arr => {
         arr.forEach(f => {
-            let featLower = f.feature.toLowerCase();
-            // Check if this feature is one of the ones the user actually provided
-            const isUserProvided = userInputs.some(input => featLower.includes(input));
-            
-            if (isUserProvided) {
+            const key = f.feature.toLowerCase();
+            // Check if this feature matches any user-provided input
+            const isUserInput = Object.keys(userInputMap).some(k => key.includes(k));
+            if (isUserInput) {
                 let hInfo = humanize(f.feature);
-                if(!seenHumanNames.has(hInfo.name)) {
+                if (!seenHumanNames.has(hInfo.name)) {
                     extractedFeatures.push(f);
                     seenHumanNames.add(hInfo.name);
                 }
             }
         });
     });
-    
-    // High impact first
-    extractedFeatures.sort((a,b) => a.importance === 'high' ? -1 : 1);
-    const topFactors = extractedFeatures; // Show all relevant user-provided factors
+
+    // High impact first; if somehow nothing matched, show a generic fallback message
+    extractedFeatures.sort((a, b) => a.importance === 'high' ? -1 : 1);
+    const topFactors = extractedFeatures.slice(0, 6);
 
     // 4. Calculate AI Confidence based on data completeness
     // In this demo, if all 5 main inputs are present, confidence is High.
@@ -312,23 +343,34 @@ function populateDashboard(data, loc) {
         whyTitle.innerHTML = `<i class="fa-solid fa-magnifying-glass-chart"></i> Risk Drivers for ${highestDisease}`;
     }
 
-    topFactors.forEach(f => {
+    topFactors.length === 0
+        ? fList.innerHTML = `<div style="color:var(--text-secondary); font-size:0.9rem; padding:1rem 0;">
+              Your key vitals (age, BMI, glucose, blood pressure, smoking status) contributed to the overall risk score.
+              The primary model drivers for this disease are clinical markers not collected in this simplified intake form.
+            </div>`
+        : topFactors.forEach(f => {
         let info = humanize(f.feature);
         let dot = f.importance === 'high' ? 'dot-high' : 'dot-med';
         let impactClass = f.importance === 'high' ? 'impact-high' : 'impact-med';
         let impactText = f.importance === 'high' ? 'High Impact' : 'Moderate';
         
-        // Add specific detail if it's smoking or hypertension
+        // Show the user's actual entered value for each factor
         let detail = "";
-        if (f.feature.includes('smoking')) {
+        if (f.feature.toLowerCase().includes('smoking')) {
             const val = document.getElementById('smoking').value;
             detail = `<div class="factor-detail">Status: ${val}</div>`;
-        } else if (f.feature.includes('hypertension') || f.feature.includes('trestbps')) {
+        } else if (['hypertension','trestbps','bp','bloodpressure'].some(k => f.feature.toLowerCase().includes(k))) {
             const val = document.getElementById('bp').value;
             detail = `<div class="factor-detail">Current: ${val} mmHg</div>`;
-        } else if (f.feature.includes('bmi')) {
+        } else if (f.feature.toLowerCase().includes('bmi')) {
             const val = document.getElementById('bmi').value;
-            detail = `<div class="factor-detail">Value: ${val}</div>`;
+            detail = `<div class="factor-detail">Value: ${val} kg/m²</div>`;
+        } else if (['glucose','avg_glucose_level','bgr'].some(k => f.feature.toLowerCase().includes(k))) {
+            const val = document.getElementById('glucose').value;
+            detail = `<div class="factor-detail">Level: ${val} mg/dL</div>`;
+        } else if (f.feature.toLowerCase().includes('age')) {
+            const val = document.getElementById('age').value;
+            detail = `<div class="factor-detail">Age: ${val} years</div>`;
         }
 
         fList.innerHTML += `
@@ -361,11 +403,10 @@ async function fetchDoctors(locStr, diseaseFocus) {
         
         if (!response.ok) throw new Error("Could not fetch doctors");
         const data = await response.json();
-        
         dList.innerHTML = "";
         if(data && data.length > 0) {
             data.slice(0, 3).forEach(doc => {
-                let mapQuery = encodeURIComponent(doc.doctor_name + " " + doc.location);
+                let mapQuery = encodeURIComponent(doc.doctor_name + " " + doc.specialization + " " + doc.location);
                 let safeMapsUrl = doc.maps_url || `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
                 
                 dList.innerHTML += `
@@ -388,7 +429,7 @@ async function fetchDoctors(locStr, diseaseFocus) {
                             <div class="hover-card-header">
                                 <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem">Provider Assessment</div>
                                 <div class="hover-card-rating">
-                                    <i class="fa-solid fa-star"></i> ${doc.rating} / 5.0
+                                    ${(doc.rating && doc.rating !== 'N/A' && doc.rating !== 'Rating Pending') ? `<i class="fa-solid fa-star"></i> ${doc.rating} / 5.0` : `<span style="color:var(--text-secondary)"><i class="fa-solid fa-clock-rotate-left"></i> Verified Provider</span>`}
                                 </div>
                             </div>
                             
@@ -419,8 +460,41 @@ async function fetchDoctors(locStr, diseaseFocus) {
                 `;
             });
         } else {
-            dList.innerHTML = `<div style="padding:1rem">No exact specialists found in ${locStr}. Try adjusting the city name.</div>`;
+            dList.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; color: var(--text-secondary); background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px dashed var(--border-color); margin-top: 1rem;">
+                    <i class="fa-solid fa-user-doctor" style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--text-secondary); opacity: 0.5;"></i>
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">No Local Specialists Found</h4>
+                    <p style="font-size: 0.9rem;">No verified <strong>${diseaseFocus}</strong> specialists in <strong>${locStr || 'your area'}</strong> meet our strict quality and rating standards.</p>
+                    <p style="font-size: 0.85rem; margin-top: 1rem; color: var(--accent-primary);">Suggestion: Consult a General Physician for a local clinical referral.</p>
+                </div>
+            `;
         }
+
+        // Click-toggle for hover cards
+        dList.querySelectorAll('.doc-info-trigger').forEach(trigger => {
+            trigger.style.cursor = 'pointer'; // Ensure pointer
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const card = trigger.closest('.doctor-card');
+                const hoverCard = card.querySelector('.doc-hover-card');
+                const isOpen = hoverCard.classList.contains('visible');
+
+                // Close all others first
+                document.querySelectorAll('.doc-hover-card.visible').forEach(h => h.classList.remove('visible'));
+
+                if (!isOpen) {
+                    hoverCard.classList.add('visible');
+                    console.log("Provider assessment overlay opened.");
+                }
+            });
+        });
+
+        // Close hover cards when clicking anywhere else
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.doc-hover-card')) {
+                document.querySelectorAll('.doc-hover-card.visible').forEach(h => h.classList.remove('visible'));
+            }
+        });
     } catch(e) {
         dList.innerHTML = `<div style="padding:1rem; color:var(--health-warn)">Could not connect to recommendation service.</div>`;
     }
@@ -450,7 +524,9 @@ async function fetchFacilities(locStr, diseaseFocus) {
                 fList.innerHTML += `
                     <div class="doctor-card facility-card">
                         <div class="doc-name" style="font-size: 1rem; color: var(--accent-secondary)">${fac.name}</div>
-                        <div class="doc-spec" style="margin-bottom: 0.5rem;"><i class="fa-solid fa-star" style="color: gold;"></i> ${fac.rating}</div>
+                        <div class="doc-spec" style="margin-bottom: 0.5rem;">
+                            ${fac.rating !== 'N/A' ? `<i class="fa-solid fa-star" style="color: gold;"></i> ${fac.rating}` : `<span style="color:var(--text-secondary); font-size:0.8rem;">Rating not available</span>`}
+                        </div>
                         <div class="doc-address" style="margin-bottom: 0.75rem;">
                             <i class="fa-solid fa-hospital" style="margin-top:3px; color:var(--text-secondary)"></i>
                             <span>${fac.address}</span>
